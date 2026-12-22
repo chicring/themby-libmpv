@@ -64,6 +64,23 @@ LOCAL_EXPORT_C_INCLUDES := $(PREFIX)/include
 include $(PREBUILT_SHARED_LIBRARY)
 
 include $(CLEAR_VARS)
+LOCAL_MODULE := libdovi
+LOCAL_SRC_FILES := $(PREFIX)/lib/libdovi.a
+LOCAL_EXPORT_C_INCLUDES := $(PREFIX)/include
+include $(PREBUILT_STATIC_LIBRARY)
+
+include $(CLEAR_VARS)
+
+LOCAL_MODULE    := libthemby_dovi
+LOCAL_CFLAGS    := -Wall -Wextra -Werror -ffunction-sections -fdata-sections
+LOCAL_LDFLAGS   := -Wl,--gc-sections
+LOCAL_SRC_FILES := dovi_jni.c
+LOCAL_LDLIBS    := -llog -ldl -lm
+LOCAL_STATIC_LIBRARIES := libdovi
+
+include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
 
 LOCAL_MODULE    := libplayer
 LOCAL_CFLAGS    := -Werror

@@ -30,9 +30,10 @@ v_ffmpeg=n8.1.1
 r_ffmpeg=239f2c733de417201d7ad3b3b8b0d9b63285b2b1
 v_libass=0.17.5
 r_libass=4a05d8127f525943ebf45fdc6497c9e665947f0d
-r_libplacebo=3330a515d62139259c26239014f286e233bd3a5c
+r_libplacebo=63fdd7db4d07959c22cd7788c29e28926bdd8d6f
 r_libplacebo_pink_fix=c93aa134ab62365ce1177efff99b8e1e66a818e7
-r_mpv=14f2d48cbc7dda61adb4bd181e107a1f3f76e533
+# mpv v0.42.0 (includes Dolby Vision Profile 7 FEL dual-layer composition)
+r_mpv=b0841e8c4d156b8403dc1876c4cbd9011eb583f3
 
 # Host build tools required by the libdovi and current Meson projects.
 v_rust=1.98.1

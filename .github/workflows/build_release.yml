@@ -59,6 +59,8 @@ jobs:
           ls -l aar-inspect/jni/*/
           for abi in arm64-v8a armeabi-v7a; do
             strings aar-inspect/jni/$abi/libmpv.so | grep -qx 'dovi_parse_rpu' || { echo "no libdovi in $abi"; exit 1; }
+            test -f aar-inspect/jni/$abi/libthemby_dovi.so || { echo "missing libthemby_dovi.so in $abi"; exit 1; }
+            strings aar-inspect/jni/$abi/libthemby_dovi.so | grep -q 'Java_is_xyz_mpv_DoviLib_nativeConvertRpuToProfile81' || { echo "missing JNI symbol in $abi"; exit 1; }
           done
 
       - name: Upload AAR
