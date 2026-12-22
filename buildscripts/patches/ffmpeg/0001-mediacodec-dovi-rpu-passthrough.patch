@@ -1,5 +1,5 @@
 diff --git a/libavcodec/mediacodecdec_common.c b/libavcodec/mediacodecdec_common.c
-index 9a627c0..c00e8ed 100644
+index 4fe8998..344bc03 100644
 --- a/libavcodec/mediacodecdec_common.c
 +++ b/libavcodec/mediacodecdec_common.c
 @@ -33,8 +33,11 @@
@@ -14,7 +14,7 @@ index 9a627c0..c00e8ed 100644
  
  #include "mediacodec.h"
  #include "mediacodec_surface.h"
-@@ -244,6 +247,182 @@ static enum AVPixelFormat mcdec_map_color_format(AVCodecContext *avctx,
+@@ -244,6 +247,195 @@ static enum AVPixelFormat mcdec_map_color_format(AVCodecContext *avctx,
      return ret;
  }
  
@@ -36,8 +36,10 @@ index 9a627c0..c00e8ed 100644
 +static void mediacodec_dovi_pending_clear(MediaCodecDecContext *s)
 +{
 +    int i;
-+    for (i = 0; i < s->dovi_pending_count; i++)
++    for (i = 0; i < s->dovi_pending_count; i++) {
 +        av_buffer_unref(&s->dovi_pending[i].metadata);
++        av_buffer_unref(&s->dovi_pending[i].rpu_buf);
++    }
 +    s->dovi_pending_count = 0;
 +}
 +
@@ -64,11 +66,12 @@ index 9a627c0..c00e8ed 100644
 +        return;
 +    cfg = (const AVDOVIDecoderConfigurationRecord *)sd->data;
 +
-+    /* Single-layer streams only: the base layer must stand alone
-+     * (profile 5 = IPTPQc2 BL, profile 8 = HDR10/HLG-compatible BL).
-+     * Dual-layer profile 7 reshaping needs the enhancement layer, which
-+     * MediaCodec does not decode — leave those frames untouched. */
-+    if (!cfg->dv_profile || !cfg->bl_present_flag || cfg->el_present_flag)
++    /* Enable for any HEVC stream carrying a Dolby Vision base layer:
++     * single-layer profile 5/8 as well as dual-layer profile 7 BL (which
++     * needs RPU metadata + NLQ parameters for libplacebo FEL composition).
++     * Virtual EL streams produced by the dovi_split BSF have
++     * bl_present_flag == 0 and are skipped automatically. */
++    if (!cfg->dv_profile || !cfg->bl_present_flag)
 +        return;
 +
 +    s->dovi = av_mallocz(sizeof(*s->dovi));
@@ -78,8 +81,8 @@ index 9a627c0..c00e8ed 100644
 +    s->dovi->cfg = *cfg;
 +
 +    av_log(avctx, AV_LOG_INFO,
-+           "Dolby Vision profile %d: RPU passthrough enabled\n",
-+           cfg->dv_profile);
++           "Dolby Vision profile %d (el=%d): RPU passthrough enabled\n",
++           cfg->dv_profile, cfg->el_present_flag);
 +}
 +
 +static const uint8_t *mediacodec_find_startcode(const uint8_t *p, const uint8_t *end)
@@ -151,13 +154,18 @@ index 9a627c0..c00e8ed 100644
 +                if (!buf) {
 +                    av_free(metadata);
 +                } else {
++                    AVBufferRef *rpu_buf = av_buffer_alloc(nal_size - 2);
++                    if (rpu_buf)
++                        memcpy(rpu_buf->data, p + 2, nal_size - 2);
 +                    if (s->dovi_pending_count == MEDIACODEC_DOVI_PENDING_MAX) {
 +                        av_buffer_unref(&s->dovi_pending[0].metadata);
++                        av_buffer_unref(&s->dovi_pending[0].rpu_buf);
 +                        memmove(&s->dovi_pending[0], &s->dovi_pending[1],
 +                                sizeof(s->dovi_pending[0]) * --s->dovi_pending_count);
 +                    }
 +                    s->dovi_pending[s->dovi_pending_count].pts = pts_us;
 +                    s->dovi_pending[s->dovi_pending_count].metadata = buf;
++                    s->dovi_pending[s->dovi_pending_count].rpu_buf = rpu_buf;
 +                    s->dovi_pending_count++;
 +                }
 +            }
@@ -187,6 +195,11 @@ index 9a627c0..c00e8ed 100644
 +             * success the frame took ownership. */
 +            av_buffer_unref(&s->dovi_pending[i].metadata);
 +        }
++        if (s->dovi_pending[i].rpu_buf &&
++            !av_frame_new_side_data_from_buf(frame, AV_FRAME_DATA_DOVI_RPU_BUFFER,
++                                             s->dovi_pending[i].rpu_buf)) {
++            av_buffer_unref(&s->dovi_pending[i].rpu_buf);
++        }
 +        memmove(&s->dovi_pending[i], &s->dovi_pending[i + 1],
 +                sizeof(s->dovi_pending[0]) * (s->dovi_pending_count - i - 1));
 +        s->dovi_pending_count--;
@@ -197,7 +210,7 @@ index 9a627c0..c00e8ed 100644
  static void ff_mediacodec_dec_ref(MediaCodecDecContext *s)
  {
      atomic_fetch_add(&s->refcount, 1);
-@@ -270,6 +449,8 @@ static void ff_mediacodec_dec_unref(MediaCodecDecContext *s)
+@@ -270,6 +462,8 @@ static void ff_mediacodec_dec_unref(MediaCodecDecContext *s)
              s->surface = NULL;
          }
  
@@ -206,7 +219,7 @@ index 9a627c0..c00e8ed 100644
          av_freep(&s->codec_name);
          av_freep(&s);
      }
-@@ -322,6 +503,8 @@ static int mediacodec_wrap_hw_buffer(AVCodecContext *avctx,
+@@ -322,6 +516,8 @@ static int mediacodec_wrap_hw_buffer(AVCodecContext *avctx,
      frame->color_trc = avctx->color_trc;
      frame->colorspace = avctx->colorspace;
  
@@ -215,7 +228,7 @@ index 9a627c0..c00e8ed 100644
      buffer = av_mallocz(sizeof(AVMediaCodecBuffer));
      if (!buffer) {
          ret = AVERROR(ENOMEM);
-@@ -477,6 +660,8 @@ static int mediacodec_wrap_sw_video_buffer(AVCodecContext *avctx,
+@@ -477,6 +673,8 @@ static int mediacodec_wrap_sw_video_buffer(AVCodecContext *avctx,
      }
      frame->pkt_dts = AV_NOPTS_VALUE;
  
@@ -224,7 +237,7 @@ index 9a627c0..c00e8ed 100644
      av_log(avctx, AV_LOG_TRACE,
              "Frame: width=%d stride=%d height=%d slice-height=%d "
              "crop-top=%d crop-bottom=%d crop-left=%d crop-right=%d encoder=%s "
-@@ -724,6 +909,12 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
+@@ -734,6 +932,12 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
  
      s->output_buffer_count = 0;
  
@@ -237,7 +250,7 @@ index 9a627c0..c00e8ed 100644
      s->draining = 0;
      s->flushing = 0;
      s->eos = 0;
-@@ -838,6 +1029,8 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -852,6 +1056,8 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
      atomic_init(&s->serial, 1);
      s->current_input_buffer = -1;
  
@@ -246,7 +259,7 @@ index 9a627c0..c00e8ed 100644
      if (avctx->codec_type == AVMEDIA_TYPE_AUDIO)
          ret = mediacodec_dec_get_audio_codec(avctx, s, mime, format);
      else if (avctx->codec_type == AVMEDIA_TYPE_VIDEO)
-@@ -948,6 +1141,11 @@ int ff_mediacodec_dec_send(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -962,6 +1168,11 @@ int ff_mediacodec_dec_send(AVCodecContext *avctx, MediaCodecDecContext *s,
              pts = av_rescale_q(pts, avctx->pkt_timebase, AV_TIME_BASE_Q);
          }
  
@@ -259,7 +272,7 @@ index 9a627c0..c00e8ed 100644
              uint32_t flags = ff_AMediaCodec_getBufferFlagEndOfStream(codec);
  
 diff --git a/libavcodec/mediacodecdec_common.h b/libavcodec/mediacodecdec_common.h
-index 0ab2903..e2d1cb4 100644
+index 15a3539..49a2c34 100644
 --- a/libavcodec/mediacodecdec_common.h
 +++ b/libavcodec/mediacodecdec_common.h
 @@ -34,6 +34,10 @@
@@ -268,25 +281,26 @@ index 0ab2903..e2d1cb4 100644
  
 +struct DOVIContext;
 +
-+#define MEDIACODEC_DOVI_PENDING_MAX 32
++#define MEDIACODEC_DOVI_PENDING_MAX 64
 +
  typedef struct MediaCodecDecContext {
  
      AVCodecContext *avctx;
-@@ -71,6 +75,18 @@ typedef struct MediaCodecDecContext {
+@@ -76,6 +80,19 @@ typedef struct MediaCodecDecContext {
      atomic_int serial;
  
      bool use_ndk_codec;
 +
-+    /* Dolby Vision RPU passthrough (single-layer HEVC). RPUs are parsed
-+     * from UNSPEC62 NALs at send time and attached to the matching
-+     * output frame, keyed by the microsecond timestamp that MediaCodec
++    /* Dolby Vision RPU passthrough (single-layer P5/P8 and dual-layer P7 BL).
++     * RPUs are parsed from UNSPEC62 NALs at send time and attached to the
++     * matching output frame, keyed by the microsecond timestamp that MediaCodec
 +     * round-trips losslessly. NULL when the stream carries no usable
-+     * DV configuration record. */
++     * DV base-layer configuration record. */
 +    struct DOVIContext *dovi;
 +    struct {
 +        int64_t pts;
 +        AVBufferRef *metadata;
++        AVBufferRef *rpu_buf;
 +    } dovi_pending[MEDIACODEC_DOVI_PENDING_MAX];
 +    int dovi_pending_count;
  } MediaCodecDecContext;

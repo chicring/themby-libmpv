@@ -59,6 +59,9 @@ jobs:
           ls -l aar-inspect/jni/*/
           for abi in arm64-v8a armeabi-v7a; do
             strings aar-inspect/jni/$abi/libmpv.so | grep -qx 'dovi_parse_rpu' || { echo "no libdovi in $abi"; exit 1; }
+            strings aar-inspect/jni/$abi/libavcodec.so | grep -qx 'dovi_split' || { echo "no dovi_split BSF in $abi"; exit 1; }
+            strings aar-inspect/jni/$abi/libavcodec.so | grep -q 'RPU passthrough enabled' || { echo "no mediacodec DOVI RPU passthrough in $abi"; exit 1; }
+            strings aar-inspect/jni/$abi/libavcodec.so | grep -q 'Requesting P010 ByteBuffer output' || { echo "no mediacodec P010 ByteBuffer in $abi"; exit 1; }
             test -f aar-inspect/jni/$abi/libthemby_dovi.so || { echo "missing libthemby_dovi.so in $abi"; exit 1; }
             strings aar-inspect/jni/$abi/libthemby_dovi.so | grep -q 'Java_is_xyz_mpv_DoviLib_nativeConvertRpuToProfile81' || { echo "missing JNI symbol in $abi"; exit 1; }
           done

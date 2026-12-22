@@ -78,7 +78,7 @@ index 574fb52..51389f1 100644
                                                       MediaCodecDecContext *s,
                                                       uint8_t *data,
 diff --git a/libavcodec/mediacodecdec_common.c b/libavcodec/mediacodecdec_common.c
-index 6cea7e9..4f65d12 100644
+index 344bc03..e3f0884 100644
 --- a/libavcodec/mediacodecdec_common.c
 +++ b/libavcodec/mediacodecdec_common.c
 @@ -23,6 +23,8 @@
@@ -107,7 +107,7 @@ index 6cea7e9..4f65d12 100644
      { COLOR_QCOM_FormatYUV420SemiPlanar,                     AV_PIX_FMT_NV12    },
      { COLOR_QCOM_FormatYUV420SemiPlanar32m,                  AV_PIX_FMT_NV12    },
      { COLOR_QCOM_FormatYUV420PackedSemiPlanar64x32Tile2m8ka, AV_PIX_FMT_NV12    },
-@@ -679,6 +684,9 @@ static int mediacodec_wrap_sw_video_buffer(AVCodecContext *avctx,
+@@ -692,6 +697,9 @@ static int mediacodec_wrap_sw_video_buffer(AVCodecContext *avctx,
      case COLOR_QCOM_FormatYUV420SemiPlanar32m:
          ff_mediacodec_sw_buffer_copy_yuv420_semi_planar(avctx, s, data, size, info, frame);
          break;
@@ -117,7 +117,7 @@ index 6cea7e9..4f65d12 100644
      case COLOR_TI_FormatYUV420PackedSemiPlanar:
      case COLOR_TI_FormatYUV420PackedSemiPlanarInterlaced:
          ff_mediacodec_sw_buffer_copy_yuv420_packed_semi_planar(avctx, s, data, size, info, frame);
-@@ -780,6 +788,12 @@ static int mediacodec_dec_parse_video_format(AVCodecContext *avctx, MediaCodecDe
+@@ -795,6 +803,12 @@ static int mediacodec_dec_parse_video_format(AVCodecContext *avctx, MediaCodecDe
          goto fail;
      }
  
@@ -127,10 +127,10 @@ index 6cea7e9..4f65d12 100644
 +    if (s->color_format == COLOR_FormatYUVP010 && s->stride < s->width * 2)
 +        s->stride = s->width * 2;
 +
-     /* Optional fields */
-     AMEDIAFORMAT_GET_INT32(s->crop_top,    "crop-top",    0);
-     AMEDIAFORMAT_GET_INT32(s->crop_bottom, "crop-bottom", 0);
-@@ -929,6 +943,46 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
+     /* Until the codec signals a format change, the output format is the one
+      * set up by configure(), before the codec has seen any input. Its crop
+      * rectangle, display size and color description do not describe the
+@@ -954,6 +968,54 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
      return 0;
  }
  
@@ -150,12 +150,20 @@ index 6cea7e9..4f65d12 100644
 +        return 0;
 +
 +    switch (avctx->codec_id) {
-+    case AV_CODEC_ID_HEVC:
-+        /* Some DV P5 encodes do not signal Main10 cleanly, but every
-+         * Dolby Vision stream is 10-bit — and mediacodec_dovi_init has
-+         * already parsed the configuration record by this point. */
-+        is_10bit = avctx->profile == AV_PROFILE_HEVC_MAIN_10 || s->dovi != NULL;
++    case AV_CODEC_ID_HEVC: {
++        const AVPacketSideData *dovi_sd = av_packet_side_data_get(
++            avctx->coded_side_data, avctx->nb_coded_side_data,
++            AV_PKT_DATA_DOVI_CONF);
++        int has_dovi_cfg = dovi_sd &&
++            dovi_sd->size >= sizeof(AVDOVIDecoderConfigurationRecord) &&
++            ((const AVDOVIDecoderConfigurationRecord *)dovi_sd->data)->dv_profile != 0;
++        /* Every Dolby Vision layer (single-layer BL as well as dual-layer P7
++         * BL and virtual EL) is 10-bit even when profile is unknown (e.g. MKV
++         * virtual EL streams without hvcE extradata). */
++        is_10bit = avctx->profile == AV_PROFILE_HEVC_MAIN_10 ||
++                   s->dovi != NULL || has_dovi_cfg;
 +        break;
++    }
 +    case AV_CODEC_ID_VP9:
 +        is_10bit = avctx->profile == AV_PROFILE_VP9_2;
 +        break;
@@ -177,7 +185,7 @@ index 6cea7e9..4f65d12 100644
  static int mediacodec_dec_get_video_codec(AVCodecContext *avctx, MediaCodecDecContext *s,
                                            const char *mime, FFAMediaFormat *format)
  {
-@@ -1020,6 +1074,7 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -1049,6 +1111,7 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
  {
      int ret;
      int status;
@@ -185,7 +193,7 @@ index 6cea7e9..4f65d12 100644
  
      s->avctx = avctx;
      atomic_init(&s->refcount, 1);
-@@ -1038,7 +1093,20 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -1067,7 +1130,20 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
      if (ret < 0)
          goto fail;
  

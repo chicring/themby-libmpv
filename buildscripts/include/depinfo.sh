@@ -26,8 +26,8 @@ v_libdovi=3.3.2
 # release/tag next to the verified commit where one exists.
 v_dav1d=1.5.4
 r_dav1d=54706fc6bc0cdecab7e9593974a4039cc038fca7
-v_ffmpeg=n8.1.1
-r_ffmpeg=239f2c733de417201d7ad3b3b8b0d9b63285b2b1
+v_ffmpeg=n9.1
+r_ffmpeg=74e4393595cf2b5857f0da925c4e0dd74ea306e5
 v_libass=0.17.5
 r_libass=4a05d8127f525943ebf45fdc6497c9e665947f0d
 r_libplacebo=63fdd7db4d07959c22cd7788c29e28926bdd8d6f
