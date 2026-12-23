@@ -7,6 +7,9 @@
 
 mkdir -p deps && cd deps
 
+# shaderc (built from NDK sources/third_party/shaderc)
+mkdir -p shaderc
+
 clone_revision() {
 	local url="$1"
 	local directory="$2"

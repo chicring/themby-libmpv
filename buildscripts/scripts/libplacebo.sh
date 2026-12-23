@@ -14,11 +14,28 @@ else
 fi
 
 unset CC CXX
+# Install libplacebo's bundled Vulkan 1.4 headers and pkg-config file into the
+# shared prefix so both libplacebo and mpv (which requires vulkan >= 1.4.309)
+# compile against the same Vulkan headers and link Android's system libvulkan.so.
+mkdir -p "$prefix_dir/include" "$prefix_dir/lib/pkgconfig"
+cp -r 3rdparty/Vulkan-Headers/include/vulkan "$prefix_dir/include/"
+if [ -d 3rdparty/Vulkan-Headers/include/vk_video ]; then
+	cp -r 3rdparty/Vulkan-Headers/include/vk_video "$prefix_dir/include/"
+fi
+cat >"$prefix_dir/lib/pkgconfig/vulkan.pc" <<"END"
+Name: Vulkan
+Description: Android Vulkan loader with bundled Vulkan 1.4 headers
+Version: 1.4.325
+Libs: -lvulkan
+Cflags: -I/usr/local/include
+END
+
 # libdovi (built first by buildall.sh because depinfo lists it as a dep)
 # provides $prefix_dir/lib/pkgconfig/dovi.pc, which libplacebo's meson
 # picks up via dependency('dovi') when -Ddovi=enabled is set.
 meson setup $build --cross-file "$prefix_dir"/crossfile.txt \
-	-Dvulkan=disabled -Ddemos=false -Ddovi=enabled
+	-Dvulkan=enabled -Dvk-proc-addr=enabled -Dshaderc=enabled \
+	-Ddemos=false -Ddovi=enabled
 
 ninja -C $build -j$cores
 DESTDIR="$prefix_dir" ninja -C $build install

@@ -1,0 +1,26 @@
+diff --git a/demux/demux_mkv.c b/demux/demux_mkv.c
+index d3e565e..9a45697 100644
+--- a/demux/demux_mkv.c
++++ b/demux/demux_mkv.c
+@@ -2356,10 +2356,18 @@ static void probe_if_image(demuxer_t *demuxer)
+             continue;
+ 
+         int64_t timecode = -1;
+-        // Arbitrary restriction on packet reading.
++        int64_t start_pos = stream_tell(demuxer->stream);
++        const int64_t max_probe_bytes = 4 * 1024 * 1024;
++        // Arbitrary restriction on packet reading; cap scanned bytes so remote
++        // MKVs carrying an untagged cover-art video track don't stall startup.
+         for (size_t block = 0; block < 10000; block++) {
+-            if (block >= mkv_d->num_blocks && read_next_block_into_queue(demuxer) != 1)
+-                break;
++            if (block >= mkv_d->num_blocks) {
++                if (start_pos >= 0 &&
++                    stream_tell(demuxer->stream) - start_pos >= max_probe_bytes)
++                    break;
++                if (read_next_block_into_queue(demuxer) != 1)
++                    break;
++            }
+             if (mkv_d->blocks[block].track != track)
+                 continue;
+             if (timecode != mkv_d->blocks[block].timecode)
