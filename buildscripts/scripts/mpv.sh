@@ -13,6 +13,21 @@ else
 	exit 255
 fi
 
+# Local patches (e.g. preserve virtual EL lav_codecpar + Main10 profile so
+# MediaCodec outputs 10-bit P010 for Dolby Vision Profile 7 enhancement layers).
+for p in ../../patches/mpv/*.patch; do
+	[ -e "$p" ] || continue
+	if git apply --reverse --check "$p" 2>/dev/null; then
+		echo "mpv patch already applied: $(basename "$p")"
+	elif git apply --check "$p" 2>/dev/null; then
+		echo "applying mpv patch: $(basename "$p")"
+		git apply "$p"
+	else
+		echo "ERROR: mpv patch does not apply: $(basename "$p")" >&2
+		exit 1
+	fi
+done
+
 unset CC CXX # meson wants these unset
 
 meson setup $build --cross-file "$prefix_dir"/crossfile.txt \

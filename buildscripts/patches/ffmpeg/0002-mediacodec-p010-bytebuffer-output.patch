@@ -78,7 +78,7 @@ index 574fb52..51389f1 100644
                                                       MediaCodecDecContext *s,
                                                       uint8_t *data,
 diff --git a/libavcodec/mediacodecdec_common.c b/libavcodec/mediacodecdec_common.c
-index 344bc03..e3f0884 100644
+index 344bc03..a1bbacb 100644
 --- a/libavcodec/mediacodecdec_common.c
 +++ b/libavcodec/mediacodecdec_common.c
 @@ -23,6 +23,8 @@
@@ -130,7 +130,7 @@ index 344bc03..e3f0884 100644
      /* Until the codec signals a format change, the output format is the one
       * set up by configure(), before the codec has seen any input. Its crop
       * rectangle, display size and color description do not describe the
-@@ -954,6 +968,54 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
+@@ -954,6 +968,62 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
      return 0;
  }
  
@@ -157,11 +157,19 @@ index 344bc03..e3f0884 100644
 +        int has_dovi_cfg = dovi_sd &&
 +            dovi_sd->size >= sizeof(AVDOVIDecoderConfigurationRecord) &&
 +            ((const AVDOVIDecoderConfigurationRecord *)dovi_sd->data)->dv_profile != 0;
++        /* Parse HVCC (ISO/IEC 14496-15) header directly when lavf light-probe
++         * leaves avctx->profile == AV_PROFILE_UNKNOWN: byte 1 bits[4:0] is
++         * general_profile_idc (2 = Main 10), byte 17 bits[2:0] is
++         * bitDepthLumaMinus8 (> 0 means >= 10-bit). */
++        int hvcc_10bit = avctx->extradata && avctx->extradata_size >= 23 &&
++            avctx->extradata[0] == 1 &&
++            (((avctx->extradata[1] & 0x1f) == 2) ||
++             ((avctx->extradata[17] & 0x07) > 0));
 +        /* Every Dolby Vision layer (single-layer BL as well as dual-layer P7
 +         * BL and virtual EL) is 10-bit even when profile is unknown (e.g. MKV
 +         * virtual EL streams without hvcE extradata). */
 +        is_10bit = avctx->profile == AV_PROFILE_HEVC_MAIN_10 ||
-+                   s->dovi != NULL || has_dovi_cfg;
++                   s->dovi != NULL || has_dovi_cfg || hvcc_10bit;
 +        break;
 +    }
 +    case AV_CODEC_ID_VP9:
@@ -185,7 +193,7 @@ index 344bc03..e3f0884 100644
  static int mediacodec_dec_get_video_codec(AVCodecContext *avctx, MediaCodecDecContext *s,
                                            const char *mime, FFAMediaFormat *format)
  {
-@@ -1049,6 +1111,7 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -1049,6 +1119,7 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
  {
      int ret;
      int status;
@@ -193,7 +201,7 @@ index 344bc03..e3f0884 100644
  
      s->avctx = avctx;
      atomic_init(&s->refcount, 1);
-@@ -1067,7 +1130,20 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
+@@ -1067,7 +1138,20 @@ int ff_mediacodec_dec_init(AVCodecContext *avctx, MediaCodecDecContext *s,
      if (ret < 0)
          goto fail;
  

@@ -1,0 +1,31 @@
+diff --git a/demux/dovi_split.c b/demux/dovi_split.c
+index 3b93288..e1fdc3a 100644
+--- a/demux/dovi_split.c
++++ b/demux/dovi_split.c
+@@ -48,6 +48,11 @@ static void mp_dovi_split_destructor(void *p)
+     av_bsf_free(&s->bsf);
+ }
+ 
++static void dovi_split_avcodec_par_destructor(void *p)
++{
++    avcodec_parameters_free(p);
++}
++
+ struct mp_dovi_split *mp_dovi_split_create(struct demuxer *demuxer,
+                                            struct sh_stream *bl)
+ {
+@@ -105,6 +110,14 @@ struct mp_dovi_split *mp_dovi_split_create(struct demuxer *demuxer,
+                                              par_out->extradata_size);
+         el->codec->extradata_size = par_out->extradata_size;
+     }
++    AVCodecParameters **lavp = talloc_ptrtype(el->codec, lavp);
++    talloc_set_destructor(lavp, dovi_split_avcodec_par_destructor);
++    *lavp = avcodec_parameters_alloc();
++    if (*lavp && avcodec_parameters_copy(*lavp, par_out) >= 0) {
++        if ((*lavp)->profile == AV_PROFILE_UNKNOWN)
++            (*lavp)->profile = AV_PROFILE_HEVC_MAIN_10;
++        el->codec->lav_codecpar = *lavp;
++    }
+     for (int i = 0; i < par_out->nb_coded_side_data; i++) {
+         const AVPacketSideData *sd = &par_out->coded_side_data[i];
+         if (sd->type != AV_PKT_DATA_DOVI_CONF)
