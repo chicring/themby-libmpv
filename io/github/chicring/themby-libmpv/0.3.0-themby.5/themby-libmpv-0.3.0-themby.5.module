@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.chicring",
+    "module": "themby-libmpv",
+    "version": "0.3.0-themby.5",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.3.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "themby-libmpv-0.3.0-themby.5.aar",
+          "url": "themby-libmpv-0.3.0-themby.5.aar",
+          "size": 36292954,
+          "sha512": "64407440115269844cc700e20b5a68ed57b3ca10c1dab1023004b2eac13ac850c13386a8e34af44624c531f0f60fce584743e282b16b44fb3ebe67091ce00550",
+          "sha256": "c09d809f687fa51f9e4832bced4898aab5ed9b389e33ec3cc077dd95262b63af",
+          "sha1": "927e23677cb6c5258f9184f36dc7bcab715378a5",
+          "md5": "dbea24b1bc46b31934a61bff7038381b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.appcompat",
+          "module": "appcompat",
+          "version": {
+            "requires": "1.7.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.3.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "themby-libmpv-0.3.0-themby.5.aar",
+          "url": "themby-libmpv-0.3.0-themby.5.aar",
+          "size": 36292954,
+          "sha512": "64407440115269844cc700e20b5a68ed57b3ca10c1dab1023004b2eac13ac850c13386a8e34af44624c531f0f60fce584743e282b16b44fb3ebe67091ce00550",
+          "sha256": "c09d809f687fa51f9e4832bced4898aab5ed9b389e33ec3cc077dd95262b63af",
+          "sha1": "927e23677cb6c5258f9184f36dc7bcab715378a5",
+          "md5": "dbea24b1bc46b31934a61bff7038381b"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "themby-libmpv-0.3.0-themby.5-sources.jar",
+          "url": "themby-libmpv-0.3.0-themby.5-sources.jar",
+          "size": 12277,
+          "sha512": "cb82c1b25f00f1750798431b0a46d32cfa215cc9d17bfcae5067f86a05c0323627a0b3d1ba1413297db81a2e4472fbb2a6e519bcde0192cfdc1d9b83f944f5ac",
+          "sha256": "ebd8977397e226b8ecfcef04edf9678a5476e599c52fe834b972cff76732155e",
+          "sha1": "5f760aac1900ecc7f2c691fe13e85965ae2d04de",
+          "md5": "cf6bae5f69161622a58182cb9fb40edf"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "themby-libmpv-0.3.0-themby.5-javadoc.jar",
+          "url": "themby-libmpv-0.3.0-themby.5-javadoc.jar",
+          "size": 412162,
+          "sha512": "b769884308176563ab607f287c54df9382c4472e708f282aba1aea22683c57cbe0bb25135fb0c8ce0e71a4e51adba36e445bb4204265806e73d1cab6ba6c49f4",
+          "sha256": "c5a41be60c623f39cfda97d8ad16ad2856cbd9936d29adef2715bde26112f092",
+          "sha1": "5395ec6a3cd29a27790dc840699ef5afa0df64f5",
+          "md5": "c0e4045ec60a72f73a406ae9392e42e8"
+        }
+      ]
+    }
+  ]
+}
